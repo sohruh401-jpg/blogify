@@ -1,0 +1,80 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
+function SignUp() {
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+    setError("");
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (form.password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+    setSuccess(true);
+    setTimeout(() => navigate("/login"), 1200);
+  };
+
+  return (
+    <form className="auth-card" onSubmit={handleSubmit}>
+      <h1>Create Account</h1>
+      <p className="auth-sub">Sign up to start sharing your stories</p>
+
+      <label>
+        Full name
+        <input
+          type="text"
+          name="name"
+          placeholder="John Doe"
+          value={form.name}
+          onChange={handleChange}
+          required
+        />
+      </label>
+
+      <label>
+        Email
+        <input
+          type="email"
+          name="email"
+          placeholder="name@example.com"
+          value={form.email}
+          onChange={handleChange}
+          required
+        />
+      </label>
+
+      <label>
+        Password
+        <input
+          type="password"
+          name="password"
+          placeholder="••••••••"
+          value={form.password}
+          onChange={handleChange}
+          required
+        />
+      </label>
+
+      {error && <p className="form-error">{error}</p>}
+      {success && <p className="form-success">Account created! Redirecting to login…</p>}
+
+      <button type="submit" className="btn btn-primary btn-block" disabled={success}>
+        Sign up
+      </button>
+
+      <p className="auth-switch">
+        Already have an account? <Link to="/login">Login</Link>
+      </p>
+    </form>
+  );
+}
+
+export default SignUp;
