@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import Logo from "./Logo";
 import { MenuIcon, CloseIcon } from "./Icons";
+import { useBlog } from "../context/BlogContext";
 
 function Navbar() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const { user } = useBlog();
 
   return (
     <header className="navbar">
@@ -28,9 +30,15 @@ function Navbar() {
           <NavLink to="/posts" onClick={close}>
             Posts
           </NavLink>
-          <Link to="/login" className="btn btn-primary btn-sm" onClick={close}>
-            Login
-          </Link>
+          {user ? (
+            <Link to="/admin" className="btn btn-primary btn-sm" onClick={close}>
+              Dashboard
+            </Link>
+          ) : (
+            <Link to="/login" className="btn btn-primary btn-sm" onClick={close}>
+              Login
+            </Link>
+          )}
         </nav>
       </div>
     </header>

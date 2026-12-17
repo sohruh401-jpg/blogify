@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useBlog } from "../../context/BlogContext";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useBlog();
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -19,13 +22,15 @@ function Login() {
       return;
     }
     setSuccess(true);
-    setTimeout(() => navigate("/posts"), 1200);
+    login(form.email);
+    setTimeout(() => navigate(location.state?.from || "/admin"), 900);
   };
 
   return (
     <form className="auth-card" onSubmit={handleSubmit}>
       <h1>Welcome Back</h1>
       <p className="auth-sub">Enter your credentials to access your account</p>
+      <p className="auth-hint">Demo: enter any email and a password of 6+ characters.</p>
 
       <label>
         Email
@@ -52,7 +57,7 @@ function Login() {
       </label>
 
       {error && <p className="form-error">{error}</p>}
-      {success && <p className="form-success">Welcome back! Redirecting to posts…</p>}
+      {success && <p className="form-success">Welcome back! Opening your dashboard…</p>}
 
       <button type="submit" className="btn btn-primary btn-block" disabled={success}>
         Login

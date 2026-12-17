@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import posts from "../../data/posts";
+import { useBlog } from "../../context/BlogContext";
+import { PostsSkeleton, ErrorState } from "../../components/Status";
 import PostCard from "../../components/PostCard";
 import HeroIllustration from "../../components/HeroIllustration";
 import { ArrowRight, ZapIcon, ShieldIcon, SettingsIcon } from "../../components/Icons";
@@ -23,7 +24,8 @@ const features = [
 ];
 
 function Home() {
-  const latestPosts = posts.slice(0, 3);
+  const { publishedPosts, loading, error, reload } = useBlog();
+  const latestPosts = publishedPosts.slice(0, 3);
 
   return (
     <>
@@ -92,11 +94,17 @@ function Home() {
             </Link>
           </div>
 
-          <div className="posts-grid">
-            {latestPosts.map((post) => (
-              <PostCard key={post.id} post={post} />
-            ))}
-          </div>
+          {loading ? (
+            <PostsSkeleton count={3} />
+          ) : error ? (
+            <ErrorState message={error} onRetry={reload} />
+          ) : (
+            <div className="posts-grid">
+              {latestPosts.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </>

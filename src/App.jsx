@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 // layouts
 import PublicLayout from "./layouts/PublicLayout";
 import AuthLayout from "./layouts/AuthLayout";
+import AdminLayout from "./layouts/AdminLayout";
 
 // pages
 import Home from "./pages/public/Home";
@@ -11,6 +12,9 @@ import PostDetail from "./pages/public/PostDetail";
 import NotFound from "./pages/public/NotFound";
 import Login from "./pages/auth/Login";
 import SignUp from "./pages/auth/SignUp";
+import Dashboard from "./pages/admin/Dashboard";
+import AdminPosts from "./pages/admin/AdminPosts";
+import CreatePost, { EditPost } from "./pages/admin/CreatePost";
 
 const routes = createBrowserRouter([
   {
@@ -28,6 +32,16 @@ const routes = createBrowserRouter([
     children: [
       { path: "/login", element: <Login /> },
       { path: "/signup", element: <SignUp /> },
+    ],
+  },
+  {
+    path: "/admin",
+    element: <AdminLayout />,
+    children: [
+      { index: true, element: <Dashboard /> },
+      { path: "posts", element: <AdminPosts /> },
+      { path: "create", element: <CreatePost /> },
+      { path: "edit/:id", element: <EditPost /> },
     ],
   },
 ]);
