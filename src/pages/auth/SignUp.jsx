@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PasswordInput from "../../components/PasswordInput";
 import { Link, useNavigate } from "react-router-dom";
 
 function SignUp() {
@@ -53,8 +54,7 @@ function SignUp() {
 
       <label>
         Password
-        <input
-          type="password"
+        <PasswordInput
           name="password"
           placeholder="••••••••"
           value={form.password}

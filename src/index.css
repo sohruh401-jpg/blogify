@@ -753,6 +753,35 @@ input {
   box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
 }
 
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  width: 100%;
+  padding-right: 46px;
+}
+
+.eye-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.eye-btn:hover {
+  color: var(--primary);
+}
+
 .auth-card .btn {
   margin-top: 4px;
 }

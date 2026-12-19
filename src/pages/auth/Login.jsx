@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PasswordInput from "../../components/PasswordInput";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useBlog } from "../../context/BlogContext";
 
@@ -46,8 +47,7 @@ function Login() {
 
       <label>
         Password
-        <input
-          type="password"
+        <PasswordInput
           name="password"
           placeholder="••••••••"
           value={form.password}
