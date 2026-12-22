@@ -9,7 +9,7 @@ function shortNumber(n) {
 
 function Dashboard() {
   const { posts, categories, user, loading, error, reload } = useBlog();
-  const authors = new Set(posts.map((p) => p.userId).filter(Boolean)).size;
+  const authors = new Set(posts.map((p) => p.author).filter(Boolean)).size;
 
   const totalViews = posts.reduce((sum, p) => sum + (p.views || 0), 0);
   const recent = [...posts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);

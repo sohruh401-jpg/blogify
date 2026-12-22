@@ -11,59 +11,37 @@ import {
   ThumbUpIcon,
   ThumbDownIcon,
   ShareIcon,
-  MessageIcon,
 } from "../../components/Icons";
 import NotFound from "./NotFound";
 
 function PostDetail() {
   const { id } = useParams();
-  const { publishedPosts, loading: listLoading } = useBlog();
-  const fromList = publishedPosts.find((p) => String(p.id) === id);
+  const { publishedPosts } = useBlog();
 
-  const [post, setPost] = useState(fromList || null);
-  const [author, setAuthor] = useState(null);
-  const [comments, setComments] = useState([]);
-  const [status, setStatus] = useState(fromList ? "ready" : "loading");
+  const [post, setPost] = useState(null);
+  const [related, setRelated] = useState([]);
+  const [status, setStatus] = useState("loading");
   const [reaction, setReaction] = useState(null);
   const [copied, setCopied] = useState(false);
 
-  // The post itself: from the loaded list, or straight from the API (e.g. post #120 opened by link)
+  // The full post (with its whole text) and related posts come from the API
   useEffect(() => {
     let alive = true;
     setReaction(null);
-    if (fromList) {
-      setPost(fromList);
-      setStatus("ready");
-      return;
-    }
-    if (listLoading) return;
-    if (!/^\d+$/.test(id) || Number(id) > 1000) {
-      setStatus("missing");
-      return;
-    }
     setStatus("loading");
     api
       .getPost(id)
-      .then((p) => alive && (setPost(p), setStatus("ready")))
+      .then((data) => {
+        if (!alive) return;
+        setPost(data.post);
+        setRelated(data.related);
+        setStatus("ready");
+      })
       .catch(() => alive && setStatus("missing"));
     return () => {
       alive = false;
     };
-  }, [id, fromList, listLoading]);
-
-  // Author and comments come from the API for posts that live there
-  useEffect(() => {
-    if (status !== "ready" || !post) return;
-    let alive = true;
-    setAuthor(null);
-    setComments([]);
-    if (post.source !== "api") return;
-    api.getUser(post.userId).then((u) => alive && setAuthor(u)).catch(() => {});
-    api.getComments(post.id).then((c) => alive && setComments(c)).catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [status, post]);
+  }, [id]);
 
   if (status === "missing") return <NotFound />;
 
@@ -84,13 +62,13 @@ function PostDetail() {
     );
   }
 
-  const authorName = author ? `${author.firstName} ${author.lastName}` : post.author || "Blogify Author";
+  const authorName = post.author || "Blogify Author";
   const paragraphs = post.body.split(/\n\s*\n/).filter(Boolean);
   const likes = post.likes + (reaction === "like" ? 1 : 0);
   const dislikes = post.dislikes + (reaction === "dislike" ? 1 : 0);
 
-  const sameCategory = publishedPosts.filter((p) => p.id !== post.id && p.category === post.category);
-  const related = [...sameCategory, ...publishedPosts.filter((p) => p.id !== post.id && p.category !== post.category)].slice(0, 3);
+  const fallback = publishedPosts.filter((p) => p.id !== post.id && p.category === post.category);
+  const relatedPosts = (related.length ? related : fallback).slice(0, 3);
 
   const share = async () => {
     try {
@@ -115,11 +93,7 @@ function PostDetail() {
             <h1>{post.title}</h1>
 
             <div className="author-row">
-              {author?.image ? (
-                <img className="avatar" src={author.image} alt={authorName} />
-              ) : (
-                <span className="avatar avatar-letter">{authorName.charAt(0)}</span>
-              )}
+              <span className="avatar avatar-letter">{authorName.charAt(0)}</span>
               <div>
                 <strong>{authorName}</strong>
                 <div className="meta">
@@ -177,55 +151,16 @@ function PostDetail() {
                 <ShareIcon size={16} /> {copied ? "Link copied!" : "Share"}
               </button>
             </div>
-
-            {author && (
-              <div className="author-card">
-                <img className="avatar lg" src={author.image} alt={authorName} />
-                <div>
-                  <span className="author-label">Written by</span>
-                  <strong>{authorName}</strong>
-                  <p>
-                    @{author.username}
-                    {author.company?.title ? ` · ${author.company.title}` : ""}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <section className="comments">
-              <h2>
-                <MessageIcon size={20} /> Comments ({comments.length})
-              </h2>
-              {comments.length === 0 ? (
-                <p className="comments-empty">No comments yet.</p>
-              ) : (
-                <ul>
-                  {comments.map((c) => (
-                    <li key={c.id} className="comment">
-                      <span className="avatar avatar-letter sm">{c.user.fullName.charAt(0)}</span>
-                      <div>
-                        <strong>{c.user.fullName}</strong>
-                        <span className="comment-user">@{c.user.username}</span>
-                        <p>{c.body}</p>
-                        <span className="comment-likes">
-                          <ThumbUpIcon size={13} /> {c.likes}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
           </div>
         </div>
       </article>
 
-      {related.length > 0 && (
+      {relatedPosts.length > 0 && (
         <section className="section section-gray">
           <div className="container related">
             <h2 className="related-title">Related Posts</h2>
             <div className="posts-grid">
-              {related.map((item) => (
+              {relatedPosts.map((item) => (
                 <PostCard key={item.id} post={item} />
               ))}
             </div>

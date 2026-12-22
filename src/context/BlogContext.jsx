@@ -1,36 +1,32 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import * as api from "../api/blogApi";
 
-// DummyJSON does not really save changes, so the admin's edits are kept in the browser
-// and laid over the posts that come from the API.
-const CHANGES_KEY = "blogify_changes";
 const USER_KEY = "blogify_user";
-const EMPTY_CHANGES = { created: [], updated: {}, deleted: [] };
 
 const BlogContext = createContext(null);
 
-function load(key, fallback) {
+function loadUser() {
   try {
-    const saved = localStorage.getItem(key);
-    return saved ? JSON.parse(saved) : fallback;
+    const saved = localStorage.getItem(USER_KEY);
+    return saved && api.getToken() ? JSON.parse(saved) : null;
   } catch {
-    return fallback;
+    return null;
   }
 }
 
 export function BlogProvider({ children }) {
-  const [apiPosts, setApiPosts] = useState([]);
+  const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [changes, setChanges] = useState(() => load(CHANGES_KEY, EMPTY_CHANGES));
-  const [user, setUser] = useState(() => load(USER_KEY, null));
-  const [storageError, setStorageError] = useState("");
+  const [user, setUser] = useState(loadUser);
 
+  // Posts come from the server, so they are the same for every visitor.
+  // A logged-in admin also gets the drafts.
   const loadPosts = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      setApiPosts(await api.getPosts(30));
+      setPosts(await api.getPosts());
     } catch {
       setError("Could not load posts. Check your internet connection and try again.");
     } finally {
@@ -40,28 +36,7 @@ export function BlogProvider({ children }) {
 
   useEffect(() => {
     loadPosts();
-  }, [loadPosts]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(CHANGES_KEY, JSON.stringify(changes));
-      setStorageError("");
-    } catch {
-      setStorageError("Browser storage is full — try a smaller image.");
-    }
-  }, [changes]);
-
-  useEffect(() => {
-    if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
-    else localStorage.removeItem(USER_KEY);
-  }, [user]);
-
-  const posts = useMemo(() => {
-    const fromApi = apiPosts
-      .filter((p) => !changes.deleted.includes(p.id))
-      .map((p) => ({ ...p, ...changes.updated[p.id] }));
-    return [...changes.created, ...fromApi];
-  }, [apiPosts, changes]);
+  }, [loadPosts, user]);
 
   const categories = useMemo(() => {
     const counts = {};
@@ -69,50 +44,35 @@ export function BlogProvider({ children }) {
     return Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
   }, [posts]);
 
-  const addPost = async (data) => {
-    await api.createPost(data);
-    const post = {
-      id: Date.now(),
-      tags: [data.category.toLowerCase()],
-      views: 0,
-      likes: 0,
-      dislikes: 0,
-      userId: null,
-      author: user?.name || "Admin",
-      date: new Date().toISOString().slice(0, 10),
-      source: "local",
-      ...data,
-    };
-    setChanges((c) => ({ ...c, created: [post, ...c.created] }));
-    return post;
-  };
+  const logout = useCallback(() => {
+    api.removeToken();
+    localStorage.removeItem(USER_KEY);
+    setUser(null);
+  }, []);
 
-  const updatePost = async (id, data) => {
-    const isLocal = changes.created.some((p) => p.id === id);
-    if (isLocal) {
-      setChanges((c) => ({ ...c, created: c.created.map((p) => (p.id === id ? { ...p, ...data } : p)) }));
-      return;
+  // Runs a request that needs the admin token; an expired token logs the admin out
+  const adminRequest = async (fn) => {
+    try {
+      const result = await fn();
+      await loadPosts();
+      return result;
+    } catch (err) {
+      if (err.status === 401 || err.status === 403) logout();
+      throw err;
     }
-    await api.updatePost(id, data);
-    setChanges((c) => ({ ...c, updated: { ...c.updated, [id]: { ...c.updated[id], ...data } } }));
   };
 
-  const deletePost = async (id) => {
-    const isLocal = changes.created.some((p) => p.id === id);
-    if (isLocal) {
-      setChanges((c) => ({ ...c, created: c.created.filter((p) => p.id !== id) }));
-      return;
-    }
-    await api.deletePost(id);
-    setChanges((c) => ({ ...c, deleted: [...c.deleted, id] }));
-  };
+  const addPost = (data) => adminRequest(() => api.createPost(data));
+  const updatePost = (id, data) => adminRequest(() => api.updatePost(id, data));
+  const deletePost = (id) => adminRequest(() => api.deletePost(id));
 
-  const login = (email) => {
-    const name = email.split("@")[0];
-    setUser({ email, name: name.charAt(0).toUpperCase() + name.slice(1) });
+  const login = async (loginName, password) => {
+    const token = await api.login(loginName, password);
+    api.saveToken(token);
+    const next = { name: loginName.charAt(0).toUpperCase() + loginName.slice(1) };
+    localStorage.setItem(USER_KEY, JSON.stringify(next));
+    setUser(next);
   };
-
-  const logout = () => setUser(null);
 
   const value = {
     posts,
@@ -127,7 +87,7 @@ export function BlogProvider({ children }) {
     user,
     login,
     logout,
-    storageError,
+    storageError: "",
   };
 
   return <BlogContext.Provider value={value}>{children}</BlogContext.Provider>;

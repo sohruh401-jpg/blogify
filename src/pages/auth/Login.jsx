@@ -7,39 +7,40 @@ function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useBlog();
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ login: "", password: "" });
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setError("");
   };
 
-  const handleSubmit = (e) => {
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (form.password.length < 6) {
-      setError("Password must be at least 6 characters.");
-      return;
+    setSending(true);
+    try {
+      await login(form.login.trim(), form.password);
+      navigate(location.state?.from || "/admin");
+    } catch (err) {
+      setError(err.status === 401 || err.status === 400 ? "Login or password is incorrect." : "Could not reach the server. Try again.");
+      setSending(false);
     }
-    setSuccess(true);
-    login(form.email);
-    setTimeout(() => navigate(location.state?.from || "/admin"), 900);
-  };
+  }
 
   return (
     <form className="auth-card" onSubmit={handleSubmit}>
       <h1>Welcome Back</h1>
       <p className="auth-sub">Enter your credentials to access your account</p>
-      <p className="auth-hint">Demo: enter any email and a password of 6+ characters.</p>
 
       <label>
-        Email
+        Login
         <input
-          type="email"
-          name="email"
-          placeholder="name@example.com"
-          value={form.email}
+          type="text"
+          name="login"
+          placeholder="admin"
+          autoComplete="username"
+          value={form.login}
           onChange={handleChange}
           required
         />
@@ -50,6 +51,7 @@ function Login() {
         <PasswordInput
           name="password"
           placeholder="••••••••"
+          autoComplete="current-password"
           value={form.password}
           onChange={handleChange}
           required
@@ -57,10 +59,9 @@ function Login() {
       </label>
 
       {error && <p className="form-error">{error}</p>}
-      {success && <p className="form-success">Welcome back! Opening your dashboard…</p>}
 
-      <button type="submit" className="btn btn-primary btn-block" disabled={success}>
-        Login
+      <button type="submit" className="btn btn-primary btn-block" disabled={sending}>
+        {sending ? "Logging in…" : "Login"}
       </button>
 
       <p className="auth-switch">

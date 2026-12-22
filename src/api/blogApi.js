@@ -1,77 +1,94 @@
-// All network requests of the app live here — DummyJSON (https://dummyjson.com)
-const BASE_URL = "https://dummyjson.com";
+// All network requests of the app live here — Blogify API (https://blogify-oquvchi.vercel.app/api/docs)
+// Posts are stored on this server, so every visitor sees the same data.
+const BASE_URL = "https://blogify-oquvchi.vercel.app/api";
+const TOKEN_KEY = "token";
+
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export const saveToken = (token) => localStorage.setItem(TOKEN_KEY, token);
+export const removeToken = () => localStorage.removeItem(TOKEN_KEY);
+
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
 
 async function request(path, options = {}) {
+  const token = getToken();
   const res = await fetch(BASE_URL + path, {
-    headers: { "Content-Type": "application/json" },
     ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
   });
-  if (!res.ok) throw new Error(`Request failed (${res.status})`);
-  return res.json();
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(data?.message || `Request failed (${res.status})`, res.status);
+  return data;
 }
 
-const capitalize = (s = "") => s.charAt(0).toUpperCase() + s.slice(1);
-
-// DummyJSON posts have no date or picture, so each post gets a fixed one based on its id
-function fakeDate(id) {
-  const d = new Date(Date.UTC(2025, 10, 30) - (id - 1) * 86400000);
-  return d.toISOString().slice(0, 10);
-}
-
-export function postImageUrl(id) {
-  return `https://picsum.photos/seed/blogify-${id}/1200/750`;
-}
-
+// Turns a post from the API into the shape the components use
 export function normalizePost(p) {
   return {
-    id: p.id,
+    id: String(p.id),
     title: p.title,
-    body: p.body,
-    tags: p.tags || [],
-    category: capitalize(p.tags?.[0] || "General"),
+    excerpt: p.excerpt || "",
+    body: p.content || p.excerpt || "",
+    category: p.category || "General",
+    tags: p.category ? [p.category.toLowerCase()] : [],
+    image: p.image || `https://picsum.photos/seed/blogify-${p.id}/1200/750`,
+    status: p.status || "Published",
     views: p.views ?? 0,
-    likes: p.reactions?.likes ?? 0,
-    dislikes: p.reactions?.dislikes ?? 0,
-    userId: p.userId,
-    date: fakeDate(p.id),
-    image: postImageUrl(p.id),
-    status: "Published",
-    source: "api",
+    likes: 0,
+    dislikes: 0,
+    author: p.author || "Admin",
+    date: (p.createdAt || new Date().toISOString()).slice(0, 10),
   };
 }
 
-export async function getPosts(limit = 30) {
-  const data = await request(`/posts?limit=${limit}`);
+function toApi(post) {
+  return {
+    title: post.title,
+    excerpt: post.excerpt || post.body.replace(/\s+/g, " ").slice(0, 150),
+    content: post.body,
+    category: post.category,
+    image: post.image,
+    status: post.status,
+  };
+}
+
+// ---- auth ----
+export async function login(loginName, password) {
+  const data = await request("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ login: loginName, password }),
+  });
+  return data.token;
+}
+
+// ---- posts ----
+export async function getPosts() {
+  const data = await request("/posts?limit=100");
   return data.posts.map(normalizePost);
 }
 
 export async function getPost(id) {
-  return normalizePost(await request(`/posts/${id}`));
+  const data = await request(`/posts/${id}`);
+  return { post: normalizePost(data.post), related: (data.related || []).map(normalizePost) };
 }
 
-export async function getComments(postId) {
-  const data = await request(`/posts/${postId}/comments`);
-  return data.comments;
+export async function createPost(post) {
+  return request("/posts", { method: "POST", body: JSON.stringify(toApi(post)) });
 }
 
-export async function getUser(userId) {
-  return request(`/users/${userId}?select=firstName,lastName,username,image,company`);
+export async function updatePost(id, post) {
+  return request(`/posts/${id}`, { method: "PUT", body: JSON.stringify(toApi(post)) });
 }
 
-export function createPost(post) {
-  return request("/posts/add", {
-    method: "POST",
-    body: JSON.stringify({ title: post.title, body: post.body, tags: [post.category.toLowerCase()], userId: 1 }),
-  });
-}
-
-export function updatePost(id, post) {
-  return request(`/posts/${id}`, {
-    method: "PUT",
-    body: JSON.stringify({ title: post.title, body: post.body }),
-  });
-}
-
-export function deletePost(id) {
+export async function deletePost(id) {
   return request(`/posts/${id}`, { method: "DELETE" });
 }
+
+export const CATEGORIES = ["Technology", "Productivity", "Design"];

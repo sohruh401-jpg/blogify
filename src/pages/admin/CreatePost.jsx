@@ -1,11 +1,12 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useBlog } from "../../context/BlogContext";
+import * as api from "../../api/blogApi";
 import { UploadIcon, TrashIcon } from "../../components/Icons";
 
-const MAX_SIDE = 1200;
+const MAX_SIDE = 1000;
 
-// Shrinks the chosen picture so it fits in browser storage
+// Shrinks the chosen picture so it is quick to send to the server
 function readImage(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -19,7 +20,7 @@ function readImage(file) {
         canvas.width = Math.round(img.width * scale);
         canvas.height = Math.round(img.height * scale);
         canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
+        resolve(canvas.toDataURL("image/jpeg", 0.75));
       };
       img.src = reader.result;
     };
@@ -27,13 +28,11 @@ function readImage(file) {
   });
 }
 
-function CreatePost() {
-  const { id } = useParams();
+function CreatePost({ editing = null }) {
   const navigate = useNavigate();
-  const { posts, categories, loading, addPost, updatePost, storageError } = useBlog();
-  const editing = id ? posts.find((p) => p.id === Number(id)) : null;
+  const { addPost, updatePost } = useBlog();
   const originalContent = editing?.body || "";
-  const categoryOptions = categories.length ? categories : ["Technology", "Design", "Life"];
+  const categoryOptions = api.CATEGORIES;
 
   const [title, setTitle] = useState(editing?.title || "");
   const [content, setContent] = useState(originalContent);
@@ -43,21 +42,6 @@ function CreatePost() {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const fileInput = useRef(null);
-
-  if (id && !editing && loading) {
-    return <p className="table-empty">Loading post…</p>;
-  }
-
-  if (id && !editing) {
-    return (
-      <div className="admin-page">
-        <div className="admin-head">
-          <h1>Post not found</h1>
-          <p>It may have been deleted.</p>
-        </div>
-      </div>
-    );
-  }
 
   const pickFile = async (file) => {
     if (!file) return;
@@ -104,8 +88,12 @@ function CreatePost() {
           status === "Published" ? `“${data.title}” is now live on the blog.` : `“${data.title}” was saved as a draft.`;
         navigate("/admin/posts", { state: { message } });
       }
-    } catch {
-      setErrors((e) => ({ ...e, form: "Could not reach the server. Please try again." }));
+    } catch (err) {
+      const message =
+        err.status === 401 || err.status === 403
+          ? "Your session has expired. Please log in again."
+          : "Could not save the post. Please try again.";
+      setErrors((e) => ({ ...e, form: message }));
       setSaving(false);
     }
   };
@@ -215,7 +203,6 @@ function CreatePost() {
               onChange={(e) => pickFile(e.target.files[0])}
             />
             {errors.image && <small className="field-error">{errors.image}</small>}
-            {storageError && <small className="field-error">{storageError}</small>}
           </section>
 
           {errors.form && <p className="field-error">{errors.form}</p>}
@@ -243,9 +230,38 @@ function CreatePost() {
   );
 }
 
+// Loads the full post from the API, then shows the same form filled in
 export function EditPost() {
   const { id } = useParams();
-  return <CreatePost key={id} />;
+  const [post, setPost] = useState(null);
+  const [status, setStatus] = useState("loading");
+
+  useEffect(() => {
+    let alive = true;
+    setStatus("loading");
+    api
+      .getPost(id)
+      .then((data) => alive && (setPost(data.post), setStatus("ready")))
+      .catch(() => alive && setStatus("missing"));
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  if (status === "loading") return <p className="table-empty">Loading post…</p>;
+
+  if (status === "missing") {
+    return (
+      <div className="admin-page">
+        <div className="admin-head">
+          <h1>Post not found</h1>
+          <p>It may have been deleted.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return <CreatePost key={id} editing={post} />;
 }
 
 export default CreatePost;

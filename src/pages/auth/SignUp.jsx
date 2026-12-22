@@ -19,8 +19,9 @@ function SignUp() {
       setError("Password must be at least 6 characters.");
       return;
     }
+    // The Blogify API has no sign-up: accounts are created by the admin
     setSuccess(true);
-    setTimeout(() => navigate("/login"), 1200);
+    setTimeout(() => navigate("/login"), 2500);
   };
 
   return (
@@ -64,7 +65,7 @@ function SignUp() {
       </label>
 
       {error && <p className="form-error">{error}</p>}
-      {success && <p className="form-success">Account created! Redirecting to login…</p>}
+      {success && <p className="form-success">Thanks! Accounts are created by the admin — log in with the account you were given.</p>}
 
       <button type="submit" className="btn btn-primary btn-block" disabled={success}>
         Sign up
