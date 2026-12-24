@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useBlog } from "../../context/BlogContext";
 import ConfirmDialog from "./ConfirmDialog";
+import { errorMessage } from "../../api/blogApi";
 
 function PostsTable({ posts, showViews = false }) {
   const { deletePost } = useBlog();
@@ -96,8 +97,9 @@ function PostsTable({ posts, showViews = false }) {
             try {
               await deletePost(toDelete.id);
               setToDelete(null);
-            } catch {
-              setFailed("Could not delete the post. Please try again.");
+            } catch (err) {
+              setFailed(errorMessage(err, "Could not delete the post. Please try again."));
+              setToDelete(null);
             } finally {
               setBusy(false);
             }

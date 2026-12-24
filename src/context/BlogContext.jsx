@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../api/blogApi";
 
 const USER_KEY = "blogify_user";
@@ -19,20 +19,28 @@ export function BlogProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [user, setUser] = useState(loadUser);
+  const loaded = useRef(false);
 
   // Posts come from the server, so they are the same for every visitor.
   // A logged-in admin also gets the drafts.
+  // The first load shows skeletons; later reloads (after an admin change) happen quietly
   const loadPosts = useCallback(async () => {
-    setLoading(true);
     setError("");
     try {
       setPosts(await api.getPosts());
-    } catch {
-      setError("Could not load posts. Check your internet connection and try again.");
+      loaded.current = true;
+    } catch (err) {
+      // keep showing the posts we already have; show an error only if there is nothing yet
+      if (!loaded.current) setError(api.errorMessage(err, "Could not load posts."));
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const retry = useCallback(() => {
+    setLoading(true);
+    return loadPosts();
+  }, [loadPosts]);
 
   useEffect(() => {
     loadPosts();
@@ -44,11 +52,24 @@ export function BlogProvider({ children }) {
     return Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
   }, [posts]);
 
-  const logout = useCallback(() => {
+  // expired = true when the server said the token is no longer valid
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const logout = useCallback((expired = false) => {
     api.removeToken();
     localStorage.removeItem(USER_KEY);
+    setSessionExpired(expired === true);
     setUser(null);
   }, []);
+
+  // Asks the server whether the saved token still works (returns dashboard stats)
+  const checkSession = useCallback(async () => {
+    try {
+      return await api.getStats();
+    } catch (err) {
+      if (err.status === 401 || err.status === 403) logout(true);
+      throw err;
+    }
+  }, [logout]);
 
   // Runs a request that needs the admin token; an expired token logs the admin out
   const adminRequest = async (fn) => {
@@ -57,7 +78,7 @@ export function BlogProvider({ children }) {
       await loadPosts();
       return result;
     } catch (err) {
-      if (err.status === 401 || err.status === 403) logout();
+      if (err.status === 401 || err.status === 403) logout(true);
       throw err;
     }
   };
@@ -71,6 +92,7 @@ export function BlogProvider({ children }) {
     api.saveToken(token);
     const next = { name: loginName.charAt(0).toUpperCase() + loginName.slice(1) };
     localStorage.setItem(USER_KEY, JSON.stringify(next));
+    setSessionExpired(false);
     setUser(next);
   };
 
@@ -80,13 +102,15 @@ export function BlogProvider({ children }) {
     categories,
     loading,
     error,
-    reload: loadPosts,
+    reload: retry,
     addPost,
     updatePost,
     deletePost,
     user,
     login,
     logout,
+    checkSession,
+    sessionExpired,
     storageError: "",
   };
 

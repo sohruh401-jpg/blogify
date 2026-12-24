@@ -12,7 +12,9 @@ import {
   ThumbDownIcon,
   ShareIcon,
 } from "../../components/Icons";
+import { ErrorState } from "../../components/Status";
 import NotFound from "./NotFound";
+import { onImageError } from "../../components/imageFallback";
 
 function PostDetail() {
   const { id } = useParams();
@@ -21,6 +23,8 @@ function PostDetail() {
   const [post, setPost] = useState(null);
   const [related, setRelated] = useState([]);
   const [status, setStatus] = useState("loading");
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [reaction, setReaction] = useState(null);
   const [copied, setCopied] = useState(false);
 
@@ -37,13 +41,28 @@ function PostDetail() {
         setRelated(data.related);
         setStatus("ready");
       })
-      .catch(() => alive && setStatus("missing"));
+      .catch((err) => {
+        if (!alive) return;
+        // 404 = the post really does not exist; anything else = connection/server problem
+        if (err.status === 404) return setStatus("missing");
+        setLoadError(api.errorMessage(err, "Could not load this post."));
+        setStatus("error");
+      });
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, attempt]);
 
   if (status === "missing") return <NotFound />;
+  if (status === "error") {
+    return (
+      <section className="section">
+        <div className="container">
+          <ErrorState message={loadError} onRetry={() => setAttempt((n) => n + 1)} />
+        </div>
+      </section>
+    );
+  }
 
   if (status === "loading" || !post) {
     return (
@@ -110,7 +129,7 @@ function PostDetail() {
               </div>
             </div>
 
-            <img className="article-img" src={post.image} alt={post.title} />
+            <img className="article-img" src={post.image} alt={post.title} onError={onImageError} />
 
             <div className="article-body">
               {paragraphs.map((text, i) => (

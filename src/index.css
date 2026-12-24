@@ -798,7 +798,8 @@ input {
 }
 
 .form-error,
-.form-success {
+.form-success,
+.form-notice {
   font-size: 14px;
   padding: 10px 12px;
   border-radius: 8px;
@@ -812,6 +813,11 @@ input {
 .form-success {
   background: #ecfdf3;
   color: #15803d;
+}
+
+.form-notice {
+  background: #fffbeb;
+  color: #b45309;
 }
 
 .auth-right {

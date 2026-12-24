@@ -1,24 +1,39 @@
+import { useEffect, useState } from "react";
 import { useBlog } from "../../context/BlogContext";
 import PostsTable from "../../components/admin/PostsTable";
 import { ErrorState } from "../../components/Status";
-import { FileTextIcon, LayersIcon, TrendingUpIcon, UsersIcon } from "../../components/Icons";
+import { FileTextIcon, LayersIcon, TrendingUpIcon, EyeIcon } from "../../components/Icons";
 
 function shortNumber(n) {
   return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "K" : String(n);
 }
 
 function Dashboard() {
-  const { posts, categories, user, loading, error, reload } = useBlog();
-  const authors = new Set(posts.map((p) => p.author).filter(Boolean)).size;
+  const { posts, categories, user, loading, error, reload, checkSession } = useBlog();
+  const [server, setServer] = useState(null);
 
-  const totalViews = posts.reduce((sum, p) => sum + (p.views || 0), 0);
+  // Numbers come from the API's /stats; until they arrive they are counted from the post list
+  useEffect(() => {
+    let alive = true;
+    checkSession()
+      .then((data) => alive && setServer(data))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [checkSession, posts]);
+
+  const total = server?.totalPosts ?? posts.length;
+  const published = server?.published ?? posts.filter((p) => p.status === "Published").length;
+  const drafts = server?.drafts ?? total - published;
+  const totalViews = server?.totalViews ?? posts.reduce((sum, p) => sum + (p.views || 0), 0);
   const recent = [...posts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
 
   const stats = [
-    { label: "Total Posts", value: posts.length, change: "+12%", icon: <FileTextIcon size={18} />, tone: "indigo" },
-    { label: "Categories", value: categories.length, change: "+2", icon: <LayersIcon size={18} />, tone: "purple" },
-    { label: "Total Views", value: shortNumber(totalViews), change: "+23%", icon: <TrendingUpIcon size={18} />, tone: "green" },
-    { label: "Authors", value: authors, change: "+8%", icon: <UsersIcon size={18} />, tone: "indigo" },
+    { label: "Total Posts", value: total, change: `${categories.length} categories`, icon: <FileTextIcon size={18} />, tone: "indigo" },
+    { label: "Published", value: published, change: total ? `${Math.round((published / total) * 100)}%` : "0%", icon: <LayersIcon size={18} />, tone: "purple" },
+    { label: "Drafts", value: drafts, change: "not public", icon: <EyeIcon size={18} />, tone: "indigo" },
+    { label: "Total Views", value: shortNumber(totalViews), change: "all posts", icon: <TrendingUpIcon size={18} />, tone: "green" },
   ];
 
   return (

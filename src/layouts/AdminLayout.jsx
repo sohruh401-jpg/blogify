@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useBlog } from "../context/BlogContext";
 import {
@@ -13,10 +13,15 @@ import {
 import "../admin.css";
 
 function AdminLayout() {
-  const { user, logout } = useBlog();
+  const { user, logout, checkSession } = useBlog();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+
+  // Make sure the saved token is still accepted by the server
+  useEffect(() => {
+    if (user) checkSession().catch(() => {});
+  }, [user, checkSession]);
 
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 

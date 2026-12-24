@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import { CalendarIcon, ArrowRight } from "./Icons";
 import { formatDate, makeExcerpt } from "../context/BlogContext";
+import { onImageError } from "./imageFallback";
 
 function PostCard({ post }) {
   return (
     <article className="post-card">
       <Link to={`/posts/${post.id}`} className="post-card-img">
-        <img src={post.image} alt={post.title} loading="lazy" />
+        <img src={post.image} alt={post.title} loading="lazy" onError={onImageError} />
         <span className="badge">{post.category}</span>
       </Link>
 

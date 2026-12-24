@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useBlog } from "../../context/BlogContext";
 import * as api from "../../api/blogApi";
+import { ErrorState } from "../../components/Status";
 import { UploadIcon, TrashIcon } from "../../components/Icons";
 
 const MAX_SIDE = 1000;
@@ -89,11 +90,7 @@ function CreatePost({ editing = null }) {
         navigate("/admin/posts", { state: { message } });
       }
     } catch (err) {
-      const message =
-        err.status === 401 || err.status === 403
-          ? "Your session has expired. Please log in again."
-          : "Could not save the post. Please try again.";
-      setErrors((e) => ({ ...e, form: message }));
+      setErrors((e) => ({ ...e, form: api.errorMessage(err, "Could not save the post. Please try again.") }));
       setSaving(false);
     }
   };
@@ -235,6 +232,8 @@ export function EditPost() {
   const { id } = useParams();
   const [post, setPost] = useState(null);
   const [status, setStatus] = useState("loading");
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -242,13 +241,19 @@ export function EditPost() {
     api
       .getPost(id)
       .then((data) => alive && (setPost(data.post), setStatus("ready")))
-      .catch(() => alive && setStatus("missing"));
+      .catch((err) => {
+        if (!alive) return;
+        if (err.status === 404) return setStatus("missing");
+        setLoadError(api.errorMessage(err, "Could not load this post."));
+        setStatus("error");
+      });
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, attempt]);
 
   if (status === "loading") return <p className="table-empty">Loading post…</p>;
+  if (status === "error") return <ErrorState message={loadError} onRetry={() => setAttempt((n) => n + 1)} />;
 
   if (status === "missing") {
     return (

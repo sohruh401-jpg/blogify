@@ -2,11 +2,12 @@ import { useState } from "react";
 import PasswordInput from "../../components/PasswordInput";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useBlog } from "../../context/BlogContext";
+import { errorMessage } from "../../api/blogApi";
 
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useBlog();
+  const { login, sessionExpired } = useBlog();
   const [form, setForm] = useState({ login: "", password: "" });
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -23,7 +24,11 @@ function Login() {
       await login(form.login.trim(), form.password);
       navigate(location.state?.from || "/admin");
     } catch (err) {
-      setError(err.status === 401 || err.status === 400 ? "Login or password is incorrect." : "Could not reach the server. Try again.");
+      setError(
+        err.status === 401 || err.status === 400
+          ? "Login or password is incorrect."
+          : errorMessage(err, "Could not log in. Please try again."),
+      );
       setSending(false);
     }
   }
@@ -32,6 +37,8 @@ function Login() {
     <form className="auth-card" onSubmit={handleSubmit}>
       <h1>Welcome Back</h1>
       <p className="auth-sub">Enter your credentials to access your account</p>
+
+      {sessionExpired && !error && <p className="form-notice">Your session has expired. Please log in again.</p>}
 
       <label>
         Login
