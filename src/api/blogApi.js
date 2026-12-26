@@ -131,7 +131,8 @@ export async function getPosts() {
 
 // One page of posts with the server's own search, category filter and paging
 export async function searchPosts({ search = "", category = "all", page = 1, limit = 9 } = {}) {
-  const params = new URLSearchParams({ page, limit });
+  // status=Published: a logged-in admin would otherwise also get drafts in the public list
+  const params = new URLSearchParams({ page, limit, status: "Published" });
   if (search.trim()) params.set("search", search.trim());
   if (category && category !== "All") params.set("category", category);
   const data = await request(`/posts?${params}`);
