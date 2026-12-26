@@ -129,6 +129,25 @@ export async function getPosts() {
   return posts.map(normalizePost);
 }
 
+// One page of posts with the server's own search, category filter and paging
+export async function searchPosts({ search = "", category = "all", page = 1, limit = 9 } = {}) {
+  const params = new URLSearchParams({ page, limit });
+  if (search.trim()) params.set("search", search.trim());
+  if (category && category !== "All") params.set("category", category);
+  const data = await request(`/posts?${params}`);
+  return {
+    posts: (data.posts || []).map(normalizePost).filter((p) => p.status === "Published"),
+    total: data.total ?? 0,
+    page: data.page ?? page,
+    pages: data.pages ?? 1,
+  };
+}
+
+// Categories with the number of posts in each
+export async function getCategories() {
+  return request("/categories");
+}
+
 // Dashboard numbers (admin only) — also tells us whether the saved token still works
 export async function getStats() {
   return request("/stats");

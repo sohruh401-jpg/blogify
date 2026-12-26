@@ -49,6 +49,7 @@ function PostsTable({ posts, showViews = false }) {
                 {showViews && (
                   <td className="t-muted">
                     {post.views.toLocaleString("en-US")}
+                    <span className="t-unit"> views</span>
                   </td>
                 )}
                 <td>

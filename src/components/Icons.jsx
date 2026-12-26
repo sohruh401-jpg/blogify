@@ -195,6 +195,13 @@ export const EyeIcon = (p) => (
   </Icon>
 );
 
+export const LockIcon = (p) => (
+  <Icon {...p}>
+    <rect x="3" y="11" width="18" height="11" rx="2" />
+    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+  </Icon>
+);
+
 export const EyeOffIcon = (p) => (
   <Icon {...p}>
     <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />

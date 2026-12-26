@@ -1,80 +1,27 @@
-import { useState } from "react";
-import PasswordInput from "../../components/PasswordInput";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { LockIcon } from "../../components/Icons";
 
+// The Blogify API has no sign-up endpoint: admin accounts are given by the API owner.
+// So this page explains how to get access instead of pretending to create an account.
 function SignUp() {
-  const navigate = useNavigate();
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
-
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-    setError("");
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (form.password.length < 6) {
-      setError("Password must be at least 6 characters.");
-      return;
-    }
-    // The Blogify API has no sign-up: accounts are created by the admin
-    setSuccess(true);
-    setTimeout(() => navigate("/login"), 2500);
-  };
-
   return (
-    <form className="auth-card" onSubmit={handleSubmit}>
+    <div className="auth-card">
+      <span className="auth-icon">
+        <LockIcon size={22} />
+      </span>
       <h1>Create Account</h1>
-      <p className="auth-sub">Sign up to start sharing your stories</p>
+      <p className="auth-sub">
+        New accounts are created by the Blogify administrator. Ask the admin for your login and password, then sign in.
+      </p>
 
-      <label>
-        Full name
-        <input
-          type="text"
-          name="name"
-          placeholder="John Doe"
-          value={form.name}
-          onChange={handleChange}
-          required
-        />
-      </label>
-
-      <label>
-        Email
-        <input
-          type="email"
-          name="email"
-          placeholder="name@example.com"
-          value={form.email}
-          onChange={handleChange}
-          required
-        />
-      </label>
-
-      <label>
-        Password
-        <PasswordInput
-          name="password"
-          placeholder="••••••••"
-          value={form.password}
-          onChange={handleChange}
-          required
-        />
-      </label>
-
-      {error && <p className="form-error">{error}</p>}
-      {success && <p className="form-success">Thanks! Accounts are created by the admin — log in with the account you were given.</p>}
-
-      <button type="submit" className="btn btn-primary btn-block" disabled={success}>
-        Sign up
-      </button>
+      <Link to="/login" className="btn btn-primary btn-block">
+        Go to Login
+      </Link>
 
       <p className="auth-switch">
-        Already have an account? <Link to="/login">Login</Link>
+        Just want to read? <Link to="/posts">Browse posts</Link>
       </p>
-    </form>
+    </div>
   );
 }
 

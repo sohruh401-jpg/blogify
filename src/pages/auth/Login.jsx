@@ -1,13 +1,13 @@
 import { useState } from "react";
 import PasswordInput from "../../components/PasswordInput";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useBlog } from "../../context/BlogContext";
 import { errorMessage } from "../../api/blogApi";
 
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, sessionExpired } = useBlog();
+  const { login, sessionExpired, user } = useBlog();
   const [form, setForm] = useState({ login: "", password: "" });
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -32,6 +32,9 @@ function Login() {
       setSending(false);
     }
   }
+
+  // An admin who is already logged in goes straight to the dashboard
+  if (user && !sending) return <Navigate to="/admin" replace />;
 
   return (
     <form className="auth-card" onSubmit={handleSubmit}>

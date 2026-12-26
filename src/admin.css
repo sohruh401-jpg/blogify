@@ -722,3 +722,61 @@
   opacity: 0.6;
   cursor: default;
 }
+
+/* Phones: each table row becomes a small card so Edit / Delete are always visible */
+@media (max-width: 640px) {
+  .admin-table {
+    min-width: 0;
+  }
+
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table,
+  .admin-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .admin-table td {
+    display: block;
+    padding: 0;
+    border: none;
+  }
+
+  .admin-table td.t-title {
+    flex-basis: 100%;
+    font-weight: 600;
+    white-space: normal;
+  }
+
+  .admin-table td.right {
+    flex-basis: 100%;
+    text-align: left;
+  }
+
+  .admin-table .t-actions {
+    justify-content: flex-start;
+    gap: 18px;
+  }
+}
+
+.t-unit {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .t-unit {
+    display: inline;
+  }
+}
